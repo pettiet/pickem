@@ -276,7 +276,9 @@
   .pl .case{margin-top:8px;font-size:20px;letter-spacing:3px;line-height:1.3}
   .emo{width:1em;height:1em;vertical-align:-.15em;display:inline-block}
   .clogo{display:inline-block;position:relative;overflow:hidden;vertical-align:-.2em;line-height:0}
-  .clogo img{position:absolute;height:auto;max-width:none;display:block}
+  .clogo img{position:absolute;height:auto;aspect-ratio:1/1;max-width:none;display:block}
+  .evt .clogo{font-size:1.5em;vertical-align:middle}
+  td .clogo{font-size:1.25em}
   .pod .clogo,.case .clogo{background:#fff;border-radius:3px;box-shadow:0 0 0 3px #fff;margin:3px 4px}
   .tbk.need{background:#FFF1EC;border-top-color:#F2B8A8}
   .tbk.need small{color:var(--loss);font-weight:700}
@@ -686,8 +688,8 @@
     37:  ["Sun Belt", /sun belt/i, 8, 55, 186, 91],         151: ["American", /american/i, 16, 9, 170, 184],
   };
   const confLogo = (id, name, l, t, w, h) => {
-    const k = Math.min(1.75 / w, 1.15 / h), r = n => +n.toFixed(3);      // fits a 1.75em × 1.15em box
-    return `<span class="clogo" role="img" aria-label="${name} logo" style="width:${r(w * k)}em;height:${r(h * k)}em"><img alt="" loading="lazy" ` +
+    const k = Math.min(Math.sqrt(1.6 / (w * h)), 2.9 / w, 1.25 / h), r = n => +n.toFixed(3);   // every logo gets about the same area, so wide ones aren't slivers
+    return `<span class="clogo" role="img" aria-label="${name} logo" style="width:${r(w * k)}em;height:${r(h * k)}em"><img alt="" width="200" height="200" ` +
       `src="https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa_conf/500/${id}.png&w=200&h=200" style="width:${r(20000 / w)}%;left:${r(-100 * l / w)}%;top:${r(-100 * t / h)}%" ` +
       `onerror="this.parentNode.outerHTML='🏆'"></span>`;
   };
