@@ -275,6 +275,12 @@
   .evt .where{flex:none;color:var(--mute);font-weight:500}
   .pl .case{margin-top:8px;font-size:20px;letter-spacing:3px;line-height:1.3}
   .emo{width:1em;height:1em;vertical-align:-.15em;display:inline-block}
+  .clogo{display:inline-block;position:relative;overflow:hidden;vertical-align:-.2em;line-height:0}
+  .clogo img{position:absolute;height:auto;max-width:none;display:block}
+  .pod .clogo,.case .clogo{background:#fff;border-radius:3px;box-shadow:0 0 0 3px #fff;margin:3px 4px}
+  .tbk.need{background:#FFF1EC;border-top-color:#F2B8A8}
+  .tbk.need small{color:var(--loss);font-weight:700}
+  .tbk.need input{border-color:var(--loss)}
   /* trophy games (football postseason): highlighted card + total-points tiebreaker */
   .game.trophy{box-shadow:0 0 0 2px var(--flag),var(--shadow)}
   .tbk{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid #EEF1EC;background:#FBF8EE}
@@ -652,7 +658,7 @@
   const FB_OCC = {
     halloween: { name: "Halloween Week",     icon: "🎃", prize: "the pumpkin", blurb: "Spooky Saturday.",                 accent: "#F07A1A", bar: "linear-gradient(135deg,#1A1A1A,#4A2A0A)" },
     rivalry:   { name: "Rivalry Week",       icon: "🪓", prize: "the axe",     blurb: "Thanksgiving rivalry weekend.",     accent: "#E0573F", bar: "linear-gradient(135deg,#2A1210,#5A1F17)" },
-    champs:    { name: "Championship Week",  icon: "💍", prize: "the ring",    blurb: "Conference title games.",           accent: "#E0B03A", bar: "linear-gradient(135deg,#101B36,#243B6B)" },
+    champs:    { name: "Championship Week",  icon: "💍", prize: "the ring",    blurb: "Every conference title game has its own trophy: pick the winner and guess total points.",         accent: "#E0B03A", bar: "linear-gradient(135deg,#101B36,#243B6B)" },
     armynavy:  { name: "Army-Navy Week",     icon: "🎖️", prize: null,          blurb: "America's Game, and the only game this week. Pick it and guess total points: the closest takes the medal.", accent: "#C8A951", bar: "linear-gradient(135deg,#0B1F3A,#3A3A3A)" },
     bowl:      { name: "Bowl Week",          icon: "🥣", prize: "the bowl",    blurb: "Bowl season.",                      accent: "#E08A2B", bar: "linear-gradient(135deg,#123B2A,#7A4A14)" },
     cfp:       { name: "College Football Playoff", icon: "🏆", prize: null, blurb: "Every playoff game has its own trophy. Tiebreaker: closest total points.", accent: "#F2B705", bar: "linear-gradient(135deg,#111111,#3A3320)" },
@@ -668,6 +674,30 @@
     [/potato bowl/i, "🥔", "Potato Bowl"], [/gator bowl/i, "🐊", "Gator Bowl"], [/\bsun bowl/i, "🌞", "Sun Bowl"],
     [/hawai/i, "🌺", "Hawaiʻi Bowl"], [/pinstripe/i, "🗽", "Pinstripe Bowl"], [/snoop|arizona bowl/i, "🚬", "Arizona Bowl"],
   ];
+  // Conference championship games: each is a trophy game (winner + closest total points), and the trophy is
+  // the conference's logo. Logos come from ESPN like the team logos do, scaled down to 200px; the four
+  // numbers are where the artwork sits in that 200px square, so wide logos aren't shrunk by empty margins.
+  // Keyed by ESPN's conference id; the regex is a backup that reads the game's name.
+  const CONF_TITLES = {
+    1:   ["ACC", /\bacc\b/i, 9, 74, 184, 54],             4:   ["Big 12", /big 12|big xii/i, 9, 46, 184, 110],
+    5:   ["Big Ten", /big ten|\bb1g\b/i, 9, 65, 184, 71],   8:   ["SEC", /\bsec\b/i, 9, 9, 184, 184],
+    9:   ["Pac-12", /pac-?12/i, 29, 9, 144, 184],           12:  ["C-USA", /conference usa|c-?usa/i, 8, 80, 186, 42],
+    15:  ["MAC", /\bmac\b|mid-american/i, 9, 16, 184, 170], 17:  ["Mountain West", /mountain west/i, 9, 5, 184, 192],
+    37:  ["Sun Belt", /sun belt/i, 8, 55, 186, 91],         151: ["American", /american/i, 16, 9, 170, 184],
+  };
+  const confLogo = (id, name, l, t, w, h) => {
+    const k = Math.min(1.75 / w, 1.15 / h), r = n => +n.toFixed(3);      // fits a 1.75em × 1.15em box
+    return `<span class="clogo" role="img" aria-label="${name} logo" style="width:${r(w * k)}em;height:${r(h * k)}em"><img alt="" loading="lazy" ` +
+      `src="https://a.espncdn.com/combiner/i?img=/i/teamlogos/ncaa_conf/500/${id}.png&w=200&h=200" style="width:${r(20000 / w)}%;left:${r(-100 * l / w)}%;top:${r(-100 * t / h)}%" ` +
+      `onerror="this.parentNode.outerHTML='🏆'"></span>`;
+  };
+  const confTitle = (head, home, away) => {
+    if (!/championship/i.test(head) || /playoff/i.test(head)) return null;
+    const id = home.conf && home.conf === away.conf && CONF_TITLES[home.conf] ? home.conf : Object.keys(CONF_TITLES).find(k => CONF_TITLES[k][1].test(head));
+    if (!id) return { icon: "🏆", name: head.replace(/\s+(game|presented by.*)$/i, "") };
+    const [name, , l, t, w, h] = CONF_TITLES[id];
+    return { icon: confLogo(id, name, l, t, w, h), name: `${name} Championship`, conf: true };
+  };
   const CFP_ROUNDS = [[/first round/i, 21, "CFP First Round"], [/quarterfinal/i, 22, "CFP Quarterfinals"], [/semifinal/i, 23, "CFP Semifinals"], [/national championship/i, 24, "National Championship"]];
   // Basketball tournaments with their own trophy. Most right in the tournament's games wins it; the
   // championship game's total points breaks a tie. Bragging rights only: weekly and season records
@@ -741,6 +771,8 @@
     return pool.filter(p => off(p) === best);
   }
 
+  // Trophy games need a total-points guess as well as a pick. Until it's in, the game still counts as open.
+  const needsTotal = (g, week = S.week, sp = S.sport) => !!g.trophy && sp === "cfb" && !!S.player && !DATA[sp].noTb && !locked(g) && !isVoid(g) && DATA[sp].tb[week]?.[key(g.id, S.player)] == null;
   const occOf = n => S.calendar.find(w => w.n === n)?.special || null;
   const listNames = a => a.length < 2 ? a.join("") : a.length === 2 ? a.join(" and ") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`;
 
@@ -875,6 +907,12 @@
         if (t) trophy = { icon: t[1], name: t[2] };
       }
       if (event && c.neutralSite) place = c.venue?.address?.city || "";
+    }
+    // Football regular season: a conference championship game is a trophy game.
+    if (!day && !post) {
+      const head = ((c.notes || []).find(x => x.headline)?.headline || "").trim();
+      trophy = head ? confTitle(head, home, away) : null;
+      if (trophy) { event = head; if (c.neutralSite) place = c.venue?.address?.city || ""; }
     }
     return {
       id: ev.id, date, tbd, event, place, region, home, away, winner, sit, last, post: !!post, cfp, round: round ? round[1] : null, trophy,
@@ -1138,7 +1176,7 @@
         else if (t.ok) { const tm = {}; (await t.json()).forEach(x => tm[key(x.game_id, x.player)] = x.total); D.tb[week] = tm; D.noTb = false; }
       } catch (e) { console.warn("tiebreakers:", e.message || e); }   // never let this stop the picks from showing
     }
-    if (sp === "cfb" && (week >= 16 || D.calendar.find(w => w.n === week)?.special === FB_OCC.armynavy)) {   // trophy-game weeks: tiebreaker totals too
+    if (sp === "cfb" && (week >= 16 || [FB_OCC.armynavy, FB_OCC.champs].includes(D.calendar.find(w => w.n === week)?.special) || (D.games[week] || []).some(g => g.trophy))) {   // trophy-game weeks: tiebreaker totals too
       const t = await sb(`tiebreakers?season=eq.${T.season}&week=eq.${week}&select=game_id,player,total`);
       if (t.status === 404) { D.noTb = true; D.tb[week] = {}; return; }
       if (!t.ok) throw new Error("Supabase " + t.status);
@@ -1461,7 +1499,7 @@
       if (S.conf.startsWith("evt:")) { if (evBase(g) !== S.conf.slice(4)) return false; }
       else if (S.conf === "__ranked") { if (!g.home.rank && !g.away.rank) return false; }
       else if (S.conf === "__split") { if (!isSplit(g)) return false; }
-      else if (S.conf === "__open") { if ((locked(g) || S.picks[S.week]?.[key(g.id, S.player)]) && !S.keep.has(g.id)) return false; }
+      else if (S.conf === "__open") { if ((locked(g) || (S.picks[S.week]?.[key(g.id, S.player)] && !needsTotal(g))) && !S.keep.has(g.id)) return false; }
       else if (S.conf === "__other") { if (CONF_NAMES[g.home.conf] && CONF_NAMES[g.away.conf]) return false; }
       else if (S.conf && g.home.conf !== S.conf && g.away.conf !== S.conf) return false;
       const q = S.q.trim().toLowerCase();
@@ -1494,7 +1532,7 @@
     const hasOther = allIds.some(id => !CONF_NAMES[id]);
     const opt = id => `<option value="${esc(id)}"${id === S.conf ? " selected" : ""}>${esc(CONF_NAMES[id])}</option>`;
     const other = hasOther ? `<option value="__other"${S.conf === "__other" ? " selected" : ""}>Other</option>` : "";
-    const owe = games.filter(g => !isVoid(g) && !locked(g) && !S.picks[S.week]?.[key(g.id, S.player)]).length;
+    const owe = games.filter(g => !isVoid(g) && !locked(g) && (!S.picks[S.week]?.[key(g.id, S.player)] || needsTotal(g))).length;
     const nSplit = games.filter(g => isSplit(g)).length;
     const unpicked = `<option value="__open"${S.conf === "__open" ? " selected" : ""}>Unpicked${owe ? ` (${owe})` : ""}</option>` +
       (nSplit || S.conf === "__split" ? `<option value="__split"${S.conf === "__split" ? " selected" : ""}>Split picks (${nSplit})</option>` : "");
@@ -1512,7 +1550,7 @@
     const t = tally(S.week)[S.player];
     const openCount = games.filter(g => !isVoid(g)).length;
     const made = games.filter(g => !isVoid(g) && S.picks[S.week]?.[key(g.id, S.player)]).length;
-    const left = games.filter(g => !isVoid(g) && !locked(g) && !S.picks[S.week]?.[key(g.id, S.player)]).length;
+    const left = games.filter(g => !isVoid(g) && !locked(g) && (!S.picks[S.week]?.[key(g.id, S.player)] || needsTotal(g))).length;
     const prog = el("div", "progress");
     prog.innerHTML = `<b>${made}<span style="color:var(--mute)">/${openCount}</span></b><div class="bar"><i style="width:${openCount ? 100 * made / openCount : 0}%"></i></div><span>${esc(S.player)}${left ? ` · <b style="font-size:15px;color:var(--loss)">${left}</b> still open` : " · all set"}${t.ok + t.bad ? ` · <b style="font-size:15px">${t.ok}–${t.bad}</b>` : ""}</span>`;
     if (filtered) prog.innerHTML += `<span class="fcount">${shown.length} of ${games.length} games</span>`;
@@ -1529,18 +1567,27 @@
       if (D.noTb) line = "The total-points tiebreaker needs a one-time Supabase setup.";
       else if (g.state === "pre") {
         const val = S.tbDraft[g.id] ?? (myTotal ?? "");
-        line = mine ? (myTotal != null ? "Tiebreaker saved. You can change it until kickoff." : "Now guess the total points scored by both teams.") : "Pick a winner, then guess total points for the tiebreaker.";
+        line = myTotal != null ? (mine ? "Tiebreaker saved. You can change it until kickoff." : "Total saved. Now pick a winner.")
+          : mine ? "Total points needed: guess both teams' combined score to finish this pick." : "Pick a winner and guess total points. Both are needed.";
         input = `<label>Total pts<input type="number" inputmode="numeric" min="0" max="250" step="1" data-tb="${esc(g.id)}" value="${esc(val)}" aria-label="Total points tiebreaker for ${esc(g.trophy.name)}"></label>`;
       } else if (!g.completed) line = `Your total: ${myTotal ?? "none"} · Live total: ${total}`;
       else {
         const w = trophyWinners(g, S.week);
         line = `${w.length ? `<b style="display:inline;font:inherit;text-transform:none;letter-spacing:0">${esc(listNames(w))} ${w.length > 1 ? "share it" : "wins it"}.</b> ` : "No winner. "}Final total ${total}` + (myTotal != null ? ` · You: ${myTotal} (${Math.abs(myTotal - total)} off)` : "");
       }
-      const bar = el("div", "tbk", `<span class="ti">${g.trophy.icon}</span><div class="tx"><b>${esc(g.trophy.name)} trophy</b><small>${line}</small></div>${input}`);
+      const bar = el("div", "tbk" + (mine && needsTotal(g) ? " need" : ""), `<span class="ti">${g.trophy.icon}</span><div class="tx"><b>${esc(g.trophy.name)} trophy</b><small>${line}</small></div>${input}`);
       const inp = bar.querySelector("input");
       if (inp) {
         inp.oninput = e => { S.tbDraft[g.id] = e.target.value; };
-        inp.onchange = e => saveTotal(S.week, g.id, e.target.value);
+        inp.onchange = e => {
+          if (S.conf === "__open") S.keep.add(g.id);
+          saveTotal(S.week, g.id, e.target.value);
+          if (!needsTotal(g)) {   // total is in: clear the "needed" flag right away, then refresh the counts
+            bar.classList.remove("need");
+            bar.querySelector("small").textContent = mine ? "Tiebreaker saved. You can change it until kickoff." : "Total saved. Now pick a winner.";
+            setTimeout(() => { if (document.activeElement?.tagName !== "INPUT") render(); }, 600);
+          }
+        };
         inp.onkeydown = e => { if (e.key === "Enter") { e.preventDefault(); inp.blur(); } };
       }
       return bar;
