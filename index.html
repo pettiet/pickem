@@ -211,7 +211,8 @@
   .tcard .chip.tie{background:#FDE3C8;color:#7A4A00}
   .jackpot.seen .reel .strip{animation:none}
   .tcase{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:12px 14px 6px;margin:0 0 12px}
-  .tcase .tt{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px}
+  .tcase .tt{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px;flex-wrap:wrap;gap:2px 10px}
+  .tcase .tt span .clogo{font-size:13px;margin:0 1px}
   .tcase .tt b{font-family:var(--display);font-weight:800;font-size:19px;letter-spacing:.04em;text-transform:uppercase}
   .tcase .tt span{font-size:12px;color:var(--mute)}
   .tcase .sr{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;border-top:1px solid #EEF1EC}
@@ -661,7 +662,7 @@
   const FB_OCC = {
     halloween: { name: "Halloween Week",     icon: "🎃", prize: "the pumpkin", blurb: "Spooky Saturday.",                 accent: "#F07A1A", bar: "linear-gradient(135deg,#1A1A1A,#4A2A0A)" },
     rivalry:   { name: "Rivalry Week",       icon: "🪓", prize: "the axe",     blurb: "Thanksgiving rivalry weekend.",     accent: "#E0573F", bar: "linear-gradient(135deg,#2A1210,#5A1F17)" },
-    champs:    { name: "Championship Week",  icon: "💍", prize: "the ring",    blurb: "Every conference title game has its own trophy: pick the winner and guess total points.",         accent: "#E0B03A", bar: "linear-gradient(135deg,#101B36,#243B6B)" },
+    champs:    { name: "Championship Week",  icon: "💍", prize: "the ring", tb: true,    blurb: "Every conference title game has its own trophy: pick the winner and guess total points.",         accent: "#E0B03A", bar: "linear-gradient(135deg,#101B36,#243B6B)" },
     armynavy:  { name: "Army-Navy Week",     icon: "🎖️", prize: null,          blurb: "America's Game, and the only game this week. Pick it and guess total points: the closest takes the medal.", accent: "#C8A951", bar: "linear-gradient(135deg,#0B1F3A,#3A3A3A)" },
     bowl:      { name: "Bowl Week",          icon: "🥣", prize: "the bowl",    blurb: "Bowl season.",                      accent: "#E08A2B", bar: "linear-gradient(135deg,#123B2A,#7A4A14)" },
     cfp:       { name: "College Football Playoff", icon: "🏆", prize: null, blurb: "Every playoff game has its own trophy. Tiebreaker: closest total points.", accent: "#F2B705", bar: "linear-gradient(135deg,#111111,#3A3320)" },
@@ -776,6 +777,17 @@
 
   // Trophy games need a total-points guess as well as a pick. Until it's in, the game still counts as open.
   const needsTotal = (g, week = S.week, sp = S.sport) => !!g.trophy && sp === "cfb" && !!S.player && !DATA[sp].noTb && !locked(g) && !isVoid(g) && DATA[sp].tb[week]?.[key(g.id, S.player)] == null;
+  // Championship Week has only a handful of games, so a tie for the ring is likely. Tiebreaker: add up how far
+  // off each person's total-points guess was in every title game; the smallest sum takes it. A game with no
+  // guess counts as a guess of 0. Still level: they share it. "Weeks won" is not affected.
+  const tbMiss = (n, p, sp = S.sport) => { const tb = DATA[sp].tb[n] || {};
+    return (DATA[sp].games[n] || []).filter(g => g.trophy && g.completed).reduce((k, g) => k + Math.abs((tb[key(g.id, p)] ?? 0) - (g.home.score + g.away.score)), 0); };
+  function prizeWinners(n, tied, sp = S.sport) {
+    if (sp !== "cfb" || tied.length < 2 || !DATA[sp].calendar.find(w => w.n === n)?.special?.tb) return tied;
+    if (!(DATA[sp].games[n] || []).some(g => g.trophy && g.completed)) return tied;
+    const best = Math.min(...tied.map(p => tbMiss(n, p, sp)));
+    return tied.filter(p => tbMiss(n, p, sp) === best);
+  }
   const occOf = n => S.calendar.find(w => w.n === n)?.special || null;
   const listNames = a => a.length < 2 ? a.join("") : a.length === 2 ? a.join(" and ") : `${a.slice(0, -1).join(", ")} and ${a[a.length - 1]}`;
 
@@ -1486,8 +1498,10 @@
     if (occ) {
       const tt = tally(S.week), top = Math.max(...C.PLAYERS.map(p => tt[p].ok));
       const over = games.length && games.every(g => g.completed || isVoid(g));
-      const champs = over && top > 0 ? C.PLAYERS.filter(p => tt[p].ok === top) : [];
-      const line = !occ.prize ? occ.blurb : champs.length ? `${esc(listNames(champs))} ${champs.length > 1 ? "share" : "took"} ${occ.prize}.` : `${occ.blurb} Most wins this week takes ${occ.prize}.` + (games.some(g => g.trophy) ? " Highlighted games carry their own trophy." : "");
+      const tiedW = over && top > 0 ? C.PLAYERS.filter(p => tt[p].ok === top) : [];
+      const champs = prizeWinners(S.week, tiedW);
+      const byTb = champs.length < tiedW.length ? ` on the tiebreaker (total points off across the title games: ${tiedW.map(p => `${esc(p)} ${tbMiss(S.week, p)}`).join(", ")})` : "";
+      const line = !occ.prize ? occ.blurb : champs.length ? `${esc(listNames(champs))} ${champs.length > 1 ? "share" : "took"} ${occ.prize}${byTb}.` : `${occ.blurb} Most wins this week takes ${occ.prize}.` + (occ.tb ? " If that's a tie, the closest total-points guesses across all the title games win it." : games.some(g => g.trophy) ? " Highlighted games carry their own trophy." : "");
       v.appendChild(el("div", "occ", `<i>${occ.icon}</i><div><b>${esc(occ.name)}</b><span>${line}</span></div>`));
     }
     if (!games.length) { v.appendChild(el("div", "empty", "<b>No games yet</b>ESPN hasn't posted this week's schedule.")); return; }
@@ -2134,7 +2148,8 @@
     const games = (S.games[prevN] || []).filter(g => g.completed && !isVoid(g));
 
     // bonus: prize, streak, season leader stumbling
-    if (pw.occ?.prize) lines.push(fill(pick(won.length > 1 ? QUIPS.prizeTie : QUIPS.prize), { I: pw.occ.icon, W: andList(won), P: pw.occ.prize, Pc: pw.occ.prize[0].toUpperCase() + pw.occ.prize.slice(1) }));
+    const pzW = prizeWinners(prevN, won, sp);
+    if (pw.occ?.prize) lines.push(fill(pick(pzW.length > 1 ? QUIPS.prizeTie : QUIPS.prize), { I: pw.occ.icon, W: andList(pzW), P: pw.occ.prize, Pc: pw.occ.prize[0].toUpperCase() + pw.occ.prize.slice(1) }));
     // tournaments decided that week
     const toldUpsets = new Set();
     for (const ts of weekTourneys(prevN, sp)) {
@@ -2247,12 +2262,13 @@
       const done = (S.games[n] || []).length && (S.games[n] || []).every(g => g.completed || isVoid(g));
       const best = Math.max(...C.PLAYERS.map(p => t[p].ok));
       const occ = occOf(n);
-      C.PLAYERS.forEach(p => { season[p].ok += t[p].ok; season[p].bad += t[p].bad; if (done && t[p].ok === best && best > 0) { season[p].weeksWon++; if (occ?.prize) { season[p].trophies.push(occ.icon); season[p].shelf.push({ icon: occ.icon, name: occ.name, tag: occ.name.replace(/ (Week|Hoops)$/i, "") }); } } });
+      const pz = prizeWinners(n, done && best > 0 ? C.PLAYERS.filter(p => t[p].ok === best) : [], sp);   // who takes the week's prize
+      C.PLAYERS.forEach(p => { season[p].ok += t[p].ok; season[p].bad += t[p].bad; if (done && t[p].ok === best && best > 0) { season[p].weeksWon++; if (occ?.prize && pz.includes(p)) { season[p].trophies.push(occ.icon); season[p].shelf.push({ icon: occ.icon, name: occ.name, tag: occ.name.replace(/ (Week|Hoops)$/i, "") }); } } });
       (S.games[n] || []).forEach(g => trophyWinners(g, n, sp).forEach(p => { season[p].trophies.push(g.trophy.icon); season[p].shelf.push({ icon: g.trophy.icon, name: g.trophy.name, tag: g.trophy.name.replace(/ Bowl$/i, "") }); }));   // trophy games
       weekTourneys(n, sp).forEach(ts => { ts.crown.forEach(p => { season[p].trophies.push(ts.T.champ.icon); season[p].shelf.push({ icon: ts.T.champ.icon, name: `Picked the ${ts.T.name} champion`, tag: ts.T.short || ts.T.name, champ: true }); }); if (ts.done) ts.winners.forEach(p => { season[p].trophies.push(ts.T.icon); season[p].shelf.push({ icon: ts.T.icon, name: `Most ${ts.T.name} games right`, tag: ts.T.short || ts.T.name }); }); });   // tournament trophies
       sockWinners(n, sp).forEach(p => { season[p].trophies.push(SOCK.icon); season[p].shelf.push({ icon: SOCK.icon, name: `${SOCK.name}: no trophies in ${SOCK.week}`, tag: "Feast", champ: true }); });
       const started = (S.games[n] || []).some(g => g.state !== "pre");
-      return { n, t, done, best, occ, started };
+      return { n, t, done, best, occ, started, pz };
     });
     // Rank by wins, then fewer losses, then weeks won. Equal on all three = tied.
     const rankKey = p => [season[p].ok, -season[p].bad, season[p].weeksWon];
@@ -2290,6 +2306,7 @@
       const any = C.PLAYERS.some(p => season[p].shelf.length);
       const upNext = sp === "cbb" ? weekTourneys(cur, sp).filter(ts => !ts.done).flatMap(ts => ts.T.champ && !ts.champion ? [ts.T.icon, ts.T.champ.icon] : [ts.T.icon]) : [];
       const curOcc = occOf(cur); if (curOcc?.prize && !perWeek.find(w => w.n === cur)?.done) upNext.push(curOcc.icon);
+      if (sp === "cfb") (S.games[cur] || []).filter(g => g.trophy && !g.completed && !isVoid(g)).forEach(g => upNext.push(g.trophy.icon));
       if (any || upNext.length) {
         const rows = [...C.PLAYERS].sort((a, b) => season[b].shelf.length - season[a].shelf.length).map(p => {
           const sh = season[p].shelf;
@@ -2301,10 +2318,10 @@
     const tb = el("table", "wk");
     tb.innerHTML = `<thead><tr><th>Week</th>${C.PLAYERS.map(p => `<th>${esc(p)}</th>`).join("")}</tr></thead>`;
     const body = el("tbody");
-    perWeek.slice().reverse().forEach(({ n, t, done, best, occ, started }) => {
+    perWeek.slice().reverse().forEach(({ n, t, done, best, occ, started, pz }) => {
       const tr = el("tr");
       tr.appendChild(el("td", "w", `${occ ? `${occ.icon} ${esc(occ.name)}` : `Week ${n}`}${done ? "" : ` <small style="color:var(--mute)">· ${started ? "in progress" : "not started"}</small>`}`));
-      C.PLAYERS.forEach(p => tr.appendChild(el("td", done && t[p].ok === best && best > 0 ? "best" : "", started && t[p].picked ? `${t[p].ok}–${t[p].bad}${occ?.prize && done && t[p].ok === best && best > 0 ? " " + occ.icon : ""}` : "—")));
+      C.PLAYERS.forEach(p => tr.appendChild(el("td", done && t[p].ok === best && best > 0 ? "best" : "", started && t[p].picked ? `${t[p].ok}–${t[p].bad}${occ?.prize && pz.includes(p) ? " " + occ.icon : ""}` : "—")));
       body.appendChild(tr);
     });
     tb.appendChild(body);
