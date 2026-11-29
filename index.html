@@ -275,6 +275,7 @@
   .evt .where{flex:none;color:var(--mute);font-weight:500}
   .pl .case{margin-top:8px;font-size:20px;letter-spacing:3px;line-height:1.3}
   .emo{width:1em;height:1em;vertical-align:-.15em;display:inline-block}
+  .tcase p:empty{display:none}
   .clogo{display:inline-block;position:relative;overflow:hidden;vertical-align:-.2em;line-height:0}
   .clogo img{position:absolute;height:auto;aspect-ratio:1/1;max-width:none;display:block}
   .evt .clogo{font-size:1.5em;vertical-align:middle}
@@ -706,14 +707,14 @@
   // are counted exactly as before. Add another tournament with one line (ESPN's event name + dates).
   //   champ: an extra trophy for picking the tournament champion before the first tip (optional).
   //   last:  no single championship game, so the tiebreaker is total points in the tournament's last game.
-  const MEDAL = { icon: "🥇", name: "The Champion Medal" };   // the standard prize for picking a tournament's champion
+  // Champion-pick medals were retired (Nov 29, 2026): tournaments now give one trophy, for most games right.
   const TOURNEYS = [
     { id: "pe8",  re: /^players era 8\b/i,  name: "Players Era 8",  prize: "The Slot Machine", icon: "🎰", reels: "7️⃣", race: "Jackpot race", won: "hit the jackpot", city: "Las Vegas", short: "Era 8",
-      shout: "JACKPOT!", split: "Split pot!", chip: "Jackpot 🏆", hero: ["🎲", "🃏", "🎰", "🃏", "🎲"], champ: { icon: "👑", name: "The Crown" } },
+      shout: "JACKPOT!", split: "Split pot!", chip: "Jackpot 🏆", hero: ["🎲", "🃏", "🎰", "🃏", "🎲"] },
     { id: "pe16", re: /^players era 16\b/i, name: "Players Era 16", prize: "The Money Bag",    icon: "💰", reels: "💰", race: "Money Bag race", won: "cashed out with the Money Bag", city: "Las Vegas", short: "Era 16",
-      shout: "CASHED OUT!", split: "Split the bag!", chip: "Money Bag 🏆", hero: ["💵", "🪙", "💰", "🪙", "💵"], champ: MEDAL },
+      shout: "CASHED OUT!", split: "Split the bag!", chip: "Money Bag 🏆", hero: ["💵", "🪙", "💰", "🪙", "💵"] },
     { id: "maui", re: /maui invitational/i, name: "Maui Invitational", prize: "The Maui Flower", icon: "🌺", race: "Aloha race", won: "won the Maui Flower", city: "Maui", short: "Maui",
-      shout: "ALOHA!", split: "Shared lei!", chip: "Aloha 🏆", deco: ["🌴", "🌊", "🌺", "🌊", "🌴"], champ: MEDAL },
+      shout: "ALOHA!", split: "Shared lei!", chip: "Aloha 🏆", deco: ["🌴", "🌊", "🌺", "🌊", "🌴"] },
     { id: "atl",  re: /^battle 4 atlantis\b/i, name: "Battle 4 Atlantis", prize: "The Trident", icon: "🔱", race: "Trident race", won: "raised the Trident", city: "Bahamas", short: "Atlantis",
       shout: "RULER OF THE SEA!", split: "Shared throne!", chip: "Trident 🏆", deco: ["🫧", "🐚", "🔱", "🐚", "🫧"], last: true },
   ];
@@ -2294,7 +2295,7 @@
           const sh = season[p].shelf;
           return `<div class="sr"><b>${esc(p)}</b><span class="sh">${sh.length ? sh.map(x => `<i title="${esc(x.name)}" aria-label="${esc(x.name)}">${x.icon}${x.champ ? `<small>${esc(x.tag || "")}</small>` : ""}</i>`).join("") : `<em>–</em>`}</span></div>`;
         }).join("");
-        v.appendChild(el("div", "tcase", `<div class="tt"><b>Trophy case</b>${upNext.length ? `<span>Up for grabs: ${upNext.join(" ")}</span>` : ""}</div>${rows}${sp === "cbb" ? `<p>🥇 and 👑 = picked that tournament's champion.${occOf(cur)?.name === SOCK.week || C.PLAYERS.some(p => season[p].shelf.some(x => x.icon === SOCK.icon)) ? ` ${SOCK.icon} = won none of Feast Week's ${sockCount(occOf(cur)?.name === SOCK.week ? cur : (S.calendar.find(w => w.special?.name === SOCK.week)?.n ?? cur), sp)} trophies.` : ""}</p>` : ""}`));
+        v.appendChild(el("div", "tcase", `<div class="tt"><b>Trophy case</b>${upNext.length ? `<span>Up for grabs: ${upNext.join(" ")}</span>` : ""}</div>${rows}${sp === "cbb" ? `<p>${occOf(cur)?.name === SOCK.week || C.PLAYERS.some(p => season[p].shelf.some(x => x.icon === SOCK.icon)) ? ` ${SOCK.icon} = won none of Feast Week's ${sockCount(occOf(cur)?.name === SOCK.week ? cur : (S.calendar.find(w => w.special?.name === SOCK.week)?.n ?? cur), sp)} trophies.` : ""}</p>` : ""}`));
       }
     }
     const tb = el("table", "wk");
