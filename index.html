@@ -283,7 +283,7 @@
   td .clogo{font-size:1.25em}
   .mlogo{display:inline-flex;align-items:center;gap:.1em;vertical-align:-.2em;white-space:nowrap;line-height:0}
   .mlogo img{width:1em;height:1em;object-fit:contain;display:block}
-  .mlogo i{font-style:normal;font-size:.4em;font-weight:800;color:var(--mute);line-height:1}
+  .mlogo .vs{font-size:.4em;font-weight:800;color:var(--mute);line-height:1}
   .pod .mlogo,.case .mlogo{background:#fff;border-radius:3px;box-shadow:0 0 0 3px #fff;margin:3px 4px}
   .pod .clogo,.case .clogo{background:#fff;border-radius:3px;box-shadow:0 0 0 3px #fff;margin:3px 4px}
   .tbk.need{background:#FFF1EC;border-top-color:#F2B8A8}
@@ -418,6 +418,23 @@
   .sheet tfoot td{font-family:var(--display);font-size:18px;font-weight:800;background:#F4F6F3}
 
   /* ── standings ──────────────────────────── */
+  /* 🏆 Season champion: shown on Standings once the national championship game is final */
+  .szn{position:relative;overflow:hidden;border-radius:var(--radius);background:radial-gradient(120% 90% at 50% 0%,#4A3B12 0%,#1A160B 55%,#0B0A06 100%);color:#fff;text-align:center;padding:20px 16px 16px;margin:0 0 14px;box-shadow:0 0 0 2px var(--flag),var(--shadow)}
+  .szn .rays{position:absolute;left:50%;top:92px;width:640px;height:640px;margin:-320px 0 0 -320px;background:repeating-conic-gradient(rgba(242,183,5,.16) 0 9deg,transparent 9deg 24deg);border-radius:50%;animation:sznspin 40s linear infinite;pointer-events:none;-webkit-mask:radial-gradient(circle,#000 20%,transparent 68%);mask:radial-gradient(circle,#000 20%,transparent 68%)}
+  @keyframes sznspin{to{transform:rotate(360deg)}}
+  .szn>*:not(.rays){position:relative}
+  .szn .ey{font-family:var(--display);font-weight:700;font-size:14px;letter-spacing:.22em;text-transform:uppercase;color:var(--flag)}
+  .szn .cup{display:block;width:150px;height:170px;margin:6px auto 2px;filter:drop-shadow(0 8px 18px rgba(242,183,5,.45));animation:sznpop 1.1s cubic-bezier(.2,1.6,.4,1) both,sznfloat 3.2s ease-in-out 1.1s infinite}
+  @keyframes sznpop{from{transform:scale(.2) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
+  @keyframes sznfloat{50%{transform:translateY(-6px)}}
+  .szn h2{font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:.06em;text-transform:uppercase;margin:4px 0 0;line-height:1.05}
+  .szn .who{font-family:var(--display);font-weight:800;font-size:58px;line-height:1;margin:6px 0 2px;text-transform:uppercase;background:linear-gradient(180deg,#FFF3B0,#F2B705 55%,#B8860B);-webkit-background-clip:text;background-clip:text;color:transparent}
+  .szn .rec{font-size:15px;font-weight:700;color:rgba(255,255,255,.92)}
+  .szn .how{font-size:13px;color:rgba(255,255,255,.75);margin:8px auto 0;max-width:420px;line-height:1.4}
+  .szn .rest{font-size:12px;color:rgba(255,255,255,.6);margin-top:8px}
+  .szn button{margin-top:12px;font:700 13px var(--body,inherit);color:#1A160B;background:var(--flag);border:0;border-radius:999px;padding:8px 16px;cursor:pointer}
+  .szn.solo .who{font-size:44px}
+  @media (prefers-reduced-motion:reduce){.szn .rays,.szn .cup{animation:none}}
   .podium{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:8px;margin-bottom:14px}
   .pl{background:var(--card);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 14px 12px;position:relative;overflow:hidden}
   .pl.lead{background:var(--ink);color:#fff}
@@ -684,7 +701,7 @@
   const TROPHY_BOWLS = [
     [/rose bowl/i, "🌹", "Rose Bowl"], [/orange bowl/i, "🍊", "Orange Bowl"], [/sugar bowl/i, "🍭", "Sugar Bowl"],
     [/cotton bowl/i, "🤠", "Cotton Bowl"], [/fiesta bowl/i, "🪅", "Fiesta Bowl"], [/peach bowl/i, "🍑", "Peach Bowl"],
-    [/pop-?tarts/i, TOASTER, "Pop-Tarts Bowl"], [/mayo/i, "🪣", "Duke's Mayo Bowl"], [/cheez-?it|citrus bowl/i, "🧀", "Citrus Bowl"],
+    [/pop-?tarts/i, TOASTER, "Pop-Tarts Bowl"], [/mayo/i, "🪣", "Duke's Mayo Bowl"], [/citrus bowl/i, "🍋", "Citrus Bowl"],
     [/potato bowl/i, "🥔", "Potato Bowl"], [/gator bowl/i, "🐊", "Gator Bowl"], [/\bsun bowl/i, "🌞", "Sun Bowl"],
     [/hawai/i, "🌺", "Hawaiʻi Bowl"], [/pinstripe/i, "🗽", "Pinstripe Bowl"], [/snoop|arizona bowl/i, "🚬", "Arizona Bowl"],
   ];
@@ -717,7 +734,7 @@
   const matchupLogo = (away, home) => {
     if (!away.logo || !home.logo) return "🏟️";
     const img = t => `<img alt="" src="${esc(t.logo)}" onerror="this.closest('.mlogo').outerHTML='🏟️'">`;
-    return `<span class="mlogo" role="img" aria-label="${esc(away.name)} vs. ${esc(home.name)}">${img(away)}<i>vs.</i>${img(home)}</span>`;
+    return `<span class="mlogo" role="img" aria-label="${esc(away.name)} vs. ${esc(home.name)}">${img(away)}<span class="vs">vs.</span>${img(home)}</span>`;
   };
   const CFP_ROUNDS = [[/first round/i, 21, "CFP First Round"], [/quarterfinal/i, 22, "CFP Quarterfinals"], [/semifinal/i, 23, "CFP Semifinals"], [/national championship/i, 24, "National Championship"]];
   // Basketball tournaments with their own trophy. Most right in the tournament's games wins it; the
@@ -872,7 +889,9 @@
   };
   const SECURE = C.SECURE_MODE && C.TOKEN_HASHES && Object.keys(C.TOKEN_HASHES).length > 0;   // ESPN (and the database) count Week 0 as part of Week 1
   const locked = g => g.state !== "pre";           // kicked off, live, final, or postponed
-  const isVoid = g => /CANCEL|POSTPONE|FORFEIT/i.test(g.statusName) && !g.completed;
+  // A bowl or playoff game whose teams aren't set yet (ESPN shows "TBD") can't be picked and isn't owed.
+  const tbdGame = g => !!g.post && (Number(g.home.id) <= 0 || Number(g.away.id) <= 0);
+  const isVoid = g => (/CANCEL|POSTPONE|FORFEIT/i.test(g.statusName) && !g.completed) || tbdGame(g);
   const idealText = hex => { const n = parseInt(hex, 16); const r = n >> 16, g = (n >> 8) & 255, b = n & 255; return (r*299 + g*587 + b*114) / 1000 > 165 ? "#12211A" : "#fff"; };
 
   // ── ESPN ─────────────────────────────────────────────────────────────────
@@ -931,7 +950,7 @@
         const r = round ? round[2].replace(/s$/, "").replace(/^CFP /, "") : "Playoff";
         event = round && round[1] === 24 ? "CFP National Championship" : round && round[1] === 21 ? "CFP First Round" : bowl ? `${bowl} - CFP ${r}` : `College Football Playoff - ${r}`;
         if (round && round[1] === 24) trophy = { icon: "👑", name: "National Championship" };
-        else if (round && round[1] === 21) trophy = { icon: matchupLogo(away, home), name: `First Round: ${away.name} vs. ${home.name}`, tag: "1st Rd" };
+        else if (round && round[1] === 21) trophy = { icon: matchupLogo(away, home), name: away.logo && home.logo ? `First Round: ${away.name} vs. ${home.name}` : "CFP First Round", tag: "1st Rd" };
         else { const t = TROPHY_BOWLS.find(([re]) => re.test(bowl || head)); trophy = t ? { icon: t[1], name: t[2] } : { icon: "🏆", name: bowl || "Playoff" }; }
       } else {
         event = head;
@@ -1274,6 +1293,7 @@
   // House rule: everyone picks every game. No pick on a finished game = a loss.
   const grade = (g, pick) => {
     if (isVoid(g)) return null;
+    if (pick && pick !== g.home.id && pick !== g.away.id) pick = null;
     if (!pick) return locked(g) ? (g.completed ? "bad" : "pending") : null;
     return !g.completed || !g.winner ? "pending" : g.winner === pick ? "ok" : "bad";
   };
@@ -1399,7 +1419,7 @@
     const sz = longest >= 11 ? " xl" : longest >= 9 ? " lg" : "";
     b.style.setProperty("--tc", "#" + t.color);
     if (picked) { b.style.background = "#" + t.color; b.style.color = idealText(t.color); }
-    b.disabled = locked(g);
+    b.disabled = locked(g) || tbdGame(g);
     b.setAttribute("aria-pressed", picked);
     b.innerHTML = `${t.logo ? `<img src="${esc(t.logo)}" alt="" loading="lazy">` : `<span class="nologo">${esc((t.abbr || "?").slice(0, 4))}</span>`}
       <div class="n">${t.rank ? `<div class="rk">${/^NCAA Tournament/.test(g.event || "") ? `${t.rank} SEED` : `#${t.rank}`}</div>` : ""}<div class="nm${sz}" title="${esc(t.full)}">${hasBall(g, t.id) ? `<span class="ball" title="Has the ball">🏈</span>` : ""}${esc(t.name)}</div><div class="rec">${esc(t.record)}</div>${othersOn(g, t.id)}</div>
@@ -2260,6 +2280,97 @@
     return card;
   }
 
+  // ── 🏆 Season champion ──────────────────────────────────────────────────
+  // Decided once the CFP national championship game is final. Season rank tiebreakers, in order:
+  //   1. most wins  2. fewest losses  3. most weeks won
+  //   4. closest total-points guess in the national championship game
+  //   5. smallest total-points miss added up over every trophy game of the season
+  //      (conference title games, Army-Navy, the trophy bowls and every playoff game)
+  //   6. a coin flip, seeded by the season so it lands the same way on every phone
+  // A missing total-points guess counts as a guess of 0, like everywhere else in the app.
+  const SEASON_LABEL = `${C.SEASON}–${String(C.SEASON + 1).slice(2)}`;
+  const titleGame = () => (DATA.cfb.post.list || []).find(g => g.cfp && g.round === 24) || null;
+  const seasonFinal = sp => sp === "cfb" && !!titleGame()?.completed;
+  const CUP_SVG = `<svg class="cup" viewBox="0 0 150 170" role="img" aria-label="Championship trophy"><defs>
+    <linearGradient id="cg" x1="0" x2="1"><stop offset="0" stop-color="#B8860B"/><stop offset=".35" stop-color="#FFE48A"/><stop offset=".55" stop-color="#F2B705"/><stop offset="1" stop-color="#9A6A08"/></linearGradient>
+    <linearGradient id="cb" x1="0" x2="1"><stop offset="0" stop-color="#2A2208"/><stop offset=".5" stop-color="#4A3B12"/><stop offset="1" stop-color="#2A2208"/></linearGradient></defs>
+    <path d="M38 22 C10 22 8 62 44 72" fill="none" stroke="url(#cg)" stroke-width="8" stroke-linecap="round"/>
+    <path d="M112 22 C140 22 142 62 106 72" fill="none" stroke="url(#cg)" stroke-width="8" stroke-linecap="round"/>
+    <path d="M32 12 H118 V40 C118 74 98 92 75 94 C52 92 32 74 32 40 Z" fill="url(#cg)"/>
+    <path d="M44 20 C44 52 52 72 62 82" fill="none" stroke="#FFF6CC" stroke-width="4" stroke-linecap="round" opacity=".7"/>
+    <rect x="66" y="93" width="18" height="20" fill="url(#cg)"/><path d="M52 113 H98 L104 124 H46 Z" fill="url(#cg)"/>
+    <rect x="34" y="124" width="82" height="36" rx="4" fill="url(#cb)" stroke="#F2B705" stroke-width="2"/>
+    <text x="75" y="141" text-anchor="middle" font-family="Barlow Condensed,Impact,sans-serif" font-weight="800" font-size="13" fill="#F2B705" letter-spacing="1">${SEASON_LABEL}</text>
+    <text x="75" y="154" text-anchor="middle" font-family="Barlow Condensed,Impact,sans-serif" font-weight="700" font-size="9" fill="#FFE48A" letter-spacing="1.5">CHAMPION</text>
+    <text x="75" y="58" text-anchor="middle" font-size="26">🏈</text></svg>`;
+
+  function seasonTiebreak(weeks, sp) {
+    const T = titleGame(), total = T ? T.home.score + T.away.score : 0;
+    const guess = p => T ? DATA.cfb.tb[24]?.[key(T.id, p)] ?? null : null;
+    const nc = p => Math.abs((guess(p) ?? 0) - total);
+    const miss = p => weeks.reduce((k, n) => k + tbMiss(n, p, sp), 0);
+    const coin = p => seededRng(`cfb|${C.SEASON}|season champion|${p}`)();
+    return { nc, miss, coin, guess, total };
+  }
+
+  // Confetti over the whole screen, for a few seconds. Skipped when the phone asks for reduced motion.
+  function confetti(ms = 7000) {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    document.querySelector("canvas.confetti")?.remove();
+    const cv = document.createElement("canvas"), cx = cv.getContext("2d"), dpr = Math.min(2, devicePixelRatio || 1);
+    cv.className = "confetti";
+    cv.style.cssText = "position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:9999";
+    const W = innerWidth, H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; cx.scale(dpr, dpr);
+    document.body.appendChild(cv);
+    const colors = ["#F2B705", "#FFE48A", "#E08A2B", "#FFFFFF", "#E0573F", "#4C8DF6", "#1E8E4E"];
+    const bits = [], add = (x, y, vx, vy) => bits.push({ x, y, vx, vy, r: Math.random() * 6.28, vr: (Math.random() - .5) * .3,
+      w: 6 + Math.random() * 6, h: 4 + Math.random() * 6, c: colors[Math.random() * colors.length | 0], ph: Math.random() * 6.28 });
+    const burst = () => { for (let i = 0; i < 90; i++) { const s = 9 + Math.random() * 9;
+      add(0, H * .75, s * (.5 + Math.random() * .6), -s * (.8 + Math.random() * .5));
+      add(W, H * .75, -s * (.5 + Math.random() * .6), -s * (.8 + Math.random() * .5)); } };
+    burst(); setTimeout(burst, 900);
+    for (let i = 0; i < 140; i++) add(Math.random() * W, -20 - Math.random() * H, (Math.random() - .5) * 2, 1 + Math.random() * 3);
+    const t0 = performance.now();
+    const frame = t => {
+      cx.clearRect(0, 0, W, H);
+      const fade = Math.min(1, Math.max(0, (t0 + ms - t) / 1200));
+      for (const b of bits) {
+        b.vy = Math.min(b.vy + .25, 4.5); b.vx *= .985; b.x += b.vx + Math.sin(b.ph += .08) * .6; b.y += b.vy; b.r += b.vr;
+        cx.save(); cx.globalAlpha = fade; cx.translate(b.x, b.y); cx.rotate(b.r); cx.scale(1, Math.cos(b.ph));
+        cx.fillStyle = b.c; cx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h); cx.restore();
+      }
+      if (t - t0 < ms) requestAnimationFrame(frame); else cv.remove();
+    };
+    requestAnimationFrame(frame);
+  }
+  const CHAMP_SEEN = `pickem.champion.cfb.${C.SEASON}`;
+  function seasonBanner(order, season, rankKey, STB) {
+    const [w, ...rest] = order, s = season[w], tot = s.ok + s.bad;
+    const pct = tot ? (Math.round(1000 * s.ok / tot) / 10).toFixed(1) : "0.0";
+    // What separated the champion from second place (the first tiebreaker where they differ).
+    const a = rankKey(w), b = rest.length ? rankKey(rest[0]) : a, k = rest.length ? a.findIndex((x, i) => x !== b[i]) : -1, r = rest[0];
+    const g = STB.guess(w), gr = STB.guess(r);
+    const how = k <= 0 ? (rest.length ? `Best record in the family, ${season[w].ok - season[r].ok} ahead of ${esc(r)}.` : "")
+      : k === 1 ? `Tied with ${esc(r)} on wins. Took it on fewest losses.`
+      : k === 2 ? `Tied with ${esc(r)} on record. Took it on weeks won, ${s.weeksWon} to ${season[r].weeksWon}.`
+      : k === 3 ? `Tied with ${esc(r)} on record and weeks won. Took it on the national championship total-points guess: ${g ?? "no guess"} vs. ${gr ?? "no guess"}, and the final total was ${STB.total}.`
+      : k === 4 ? `Dead even with ${esc(r)} on record, weeks won and the title-game guess. Took it on total-points guesses across every trophy game this season (off by ${STB.miss(w)} vs. ${STB.miss(r)}).`
+      : `Dead even with ${esc(r)} on everything. It came down to a coin flip, and the coin picked ${esc(w)}.`;
+    const div = el("div", "szn", `<div class="rays" aria-hidden="true"></div>
+      <div class="ey">Pettiet Pick'em</div>${CUP_SVG}
+      <h2>${SEASON_LABEL} College Football Champion</h2>
+      <div class="who">${esc(w)}</div>
+      <div class="rec">${s.ok}–${s.bad} · ${pct}% · ${s.weeksWon} week${s.weeksWon === 1 ? "" : "s"} won · ${s.shelf.length} troph${s.shelf.length === 1 ? "y" : "ies"}</div>
+      ${how ? `<div class="how">${how}</div>` : ""}
+      ${rest.length ? `<div class="rest">${rest.map((p, i) => `${ordinal2(i + 2)} ${esc(p)} ${season[p].ok}–${season[p].bad}`).join(" · ")}</div>` : ""}
+      <button type="button">🎉 Celebrate again</button>`);
+    div.querySelector("button").onclick = () => confetti();
+    let seen = false; try { seen = !!localStorage.getItem(CHAMP_SEEN); localStorage.setItem(CHAMP_SEEN, "1"); } catch {}
+    if (!seen) setTimeout(() => { scrollTo(0, 0); confetti(); }, 250);
+    return div;
+  }
+  const ordinal2 = n => n + (["th", "st", "nd", "rd"][((n % 100) - 20) % 10] || ["th", "st", "nd", "rd"][n % 100] || "th");
+
   async function renderStandings(v) {
     v.appendChild(el("div", "empty", "Adding up the season…"));
     const sp = S.sport, tok = S.rtok;
@@ -2287,8 +2398,15 @@
       const started = (S.games[n] || []).some(g => g.state !== "pre");
       return { n, t, done, best, occ, started, pz };
     });
-    // Rank by wins, then fewer losses, then weeks won. Equal on all three = tied.
-    const rankKey = p => [season[p].ok, -season[p].bad, season[p].weeksWon];
+    // Rank by wins, then fewer losses, then weeks won. Equal on all three = tied, until the season is over:
+    // then the season-champion tiebreakers (see seasonTiebreak) settle every place, so there's no tie.
+    const final = seasonFinal(sp), STB = final ? seasonTiebreak(weeks, sp) : null;
+    const rankKey = p => final ? [season[p].ok, -season[p].bad, season[p].weeksWon, -STB.nc(p), -STB.miss(p), STB.coin(p)] : [season[p].ok, -season[p].bad, season[p].weeksWon];
+    if (final) {
+      const champ = [...C.PLAYERS].sort((a, b) => { const x = rankKey(a), y = rankKey(b); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return y[i] - x[i]; return 0; })[0];
+      season[champ].trophies.unshift("🏆");
+      season[champ].shelf.unshift({ icon: "🏆", name: `${SEASON_LABEL} season champion`, tag: "Champ", champ: true });
+    }
     const cmp = (a, b) => { const x = rankKey(a), y = rankKey(b); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return y[i] - x[i]; return 0; };
     const order = [...C.PLAYERS].sort(cmp);
     const top = season[order[0]].ok;
@@ -2301,10 +2419,11 @@
       const s = season[p]; const tot = s.ok + s.bad; const pct = tot ? Math.round(1000 * s.ok / tot) / 10 : 0;
       const lead = place === 1 && tot > 0;
       const back = top - s.ok;
-      const label = tot ? `${tied ? "T-" : ""}${ordinal(place)}` : "";
+      const label = final && place === 1 ? "🏆 Champion" : tot ? `${tied ? "T-" : ""}${ordinal(place)}` : "";
       pod.appendChild(el("div", "pl" + (lead ? " lead" : ""),
         `${label ? `<div class="crown">${label}</div>` : ""}<div class="name">${esc(p)}</div><div class="rec">${s.ok}–${s.bad}</div><div class="sub">${pct}% · ${s.weeksWon} week${s.weeksWon === 1 ? "" : "s"} won${!lead && back ? ` · ${back} back` : ""}</div>${s.trophies.length ? `<div class="case" aria-label="Trophies won">${s.trophies.join(" ")}</div>` : ""}`));
     });
+    if (final) v.appendChild(seasonBanner(order, season, rankKey, STB));
     const recap = cur === now ? lastWeekRecap(now, sp, perWeek) : null;
     if (recap) v.appendChild(recap);
     if (sp === "cbb") {
@@ -2343,7 +2462,7 @@
     });
     tb.appendChild(body);
     v.appendChild(tb);
-    v.appendChild(el("p", "note", "Correct picks count 1 point each. A game left unpicked counts as a loss. Season rank: most wins, then fewest losses, then most weeks won — equal on all three is a tie. Ties for a week's best count as a week won for everyone tied." + (S.calendar.some(w => w.special) ? " Named weeks hand a trophy to that week's winner." : "") + (S.calendar.some(w => w.post) ? " Trophy games go to whoever picked the winner with the closest total points; trophies are bragging rights and don't change the standings." : "")));
+    v.appendChild(el("p", "note", "Correct picks count 1 point each. A game left unpicked counts as a loss. Season rank: most wins, then fewest losses, then most weeks won — equal on all three is a tie during the season." + (S.sport === "cfb" ? " The season champion is crowned when the national championship game is final, and there are no ties for it: after weeks won comes the closest total-points guess in the title game, then the smallest total-points miss across every trophy game of the season, then a coin flip." : "") + " Ties for a week's best count as a week won for everyone tied." + (S.calendar.some(w => w.special) ? " Named weeks hand a trophy to that week's winner." : "") + (S.calendar.some(w => w.post) ? " Trophy games go to whoever picked the winner with the closest total points; trophies are bragging rights and don't change the standings." : "")));
   }
 
   function renderWelcome(v) {
@@ -2820,6 +2939,9 @@
     renderHeader();
     if (N.open) renderRemind();
     await openSport();
+    // The national championship is final and this device hasn't celebrated yet: go to Standings for the trophy.
+    let seenChamp = true; try { seenChamp = !!localStorage.getItem(CHAMP_SEEN); } catch {}
+    if (!seenChamp && S.sport === "cfb" && seasonFinal("cfb") && S.tab !== "standings") { S.tab = "standings"; render(); }
     refreshReminders();
     setTimeout(primeOther, 1500);
     // Auto-refresh scores while games are on: every 2 minutes, every 30 seconds while a game is in crunch time
