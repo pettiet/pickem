@@ -281,6 +281,10 @@
   .clogo img{position:absolute;height:auto;aspect-ratio:1/1;max-width:none;display:block}
   .evt .clogo{font-size:1.5em;vertical-align:middle}
   td .clogo{font-size:1.25em}
+  .mlogo{display:inline-flex;align-items:center;gap:.1em;vertical-align:-.2em;white-space:nowrap;line-height:0}
+  .mlogo img{width:1em;height:1em;object-fit:contain;display:block}
+  .mlogo i{font-style:normal;font-size:.4em;font-weight:800;color:var(--mute);line-height:1}
+  .pod .mlogo,.case .mlogo{background:#fff;border-radius:3px;box-shadow:0 0 0 3px #fff;margin:3px 4px}
   .pod .clogo,.case .clogo{background:#fff;border-radius:3px;box-shadow:0 0 0 3px #fff;margin:3px 4px}
   .tbk.need{background:#FFF1EC;border-top-color:#F2B8A8}
   .tbk.need small{color:var(--loss);font-weight:700}
@@ -668,6 +672,12 @@
     cfp:       { name: "College Football Playoff", icon: "🏆", prize: null, blurb: "Every playoff game has its own trophy. Tiebreaker: closest total points.", accent: "#F2B705", bar: "linear-gradient(135deg,#111111,#3A3320)" },
     title:     { name: "National Championship", icon: "👑", prize: null, blurb: "One game for the crown. Tiebreaker: closest total points.", accent: "#F2B705", bar: "linear-gradient(135deg,#2A2208,#5C4A12)" },
   };
+  // Each bowl week's winner gets a different kind of bowl, so bowl season doesn't fill the shelf with copies.
+  // In order: Bowl Week 1, 2, 3, 4 (saved as weeks 16-19).
+  const BOWL_WEEKS = [
+    { icon: "🥣", prize: "the cereal bowl" }, { icon: "🍜", prize: "the noodle bowl" },
+    { icon: "🍚", prize: "the rice bowl" },   { icon: "🥗", prize: "the salad bowl" },
+  ];
   // There's no toaster emoji, so the Pop-Tarts trophy is a tiny drawing.
   const TOASTER = `<svg class="emo" viewBox="0 0 32 32" role="img" aria-label="toaster"><rect x="9" y="3" width="6" height="11" rx="2" fill="#E8B76A" stroke="#9A6A2E" stroke-width="1.2"/><rect x="17" y="3" width="6" height="11" rx="2" fill="#E8B76A" stroke="#9A6A2E" stroke-width="1.2"/><rect x="3" y="11" width="24" height="16" rx="5" fill="#C9D1D9" stroke="#5E6B78" stroke-width="1.4"/><rect x="7" y="15" width="16" height="2.4" rx="1.2" fill="#8C98A5"/><rect x="27" y="15" width="3" height="6" rx="1.2" fill="#5E6B78"/><rect x="7" y="27" width="4" height="2.5" rx="1" fill="#5E6B78"/><rect x="19" y="27" width="4" height="2.5" rx="1" fill="#5E6B78"/></svg>`;
   // Trophy games: every playoff game, plus a few favorite bowls. Matched on ESPN's game name.
@@ -701,6 +711,13 @@
     if (!id) return { icon: "🏆", name: head.replace(/\s+(game|presented by.*)$/i, "") };
     const [name, , l, t, w, h] = CONF_TITLES[id];
     return { icon: confLogo(id, name, l, t, w, h), name: `${name} Championship`, conf: true };
+  };
+  // CFP first round: four games, so each trophy is that game's two logos with "vs." between them.
+  // A team with no logo yet (not seeded) falls back to the stadium.
+  const matchupLogo = (away, home) => {
+    if (!away.logo || !home.logo) return "🏟️";
+    const img = t => `<img alt="" src="${esc(t.logo)}" onerror="this.closest('.mlogo').outerHTML='🏟️'">`;
+    return `<span class="mlogo" role="img" aria-label="${esc(away.name)} vs. ${esc(home.name)}">${img(away)}<i>vs.</i>${img(home)}</span>`;
   };
   const CFP_ROUNDS = [[/first round/i, 21, "CFP First Round"], [/quarterfinal/i, 22, "CFP Quarterfinals"], [/semifinal/i, 23, "CFP Semifinals"], [/national championship/i, 24, "National Championship"]];
   // Basketball tournaments with their own trophy. Most right in the tournament's games wins it; the
@@ -914,7 +931,7 @@
         const r = round ? round[2].replace(/s$/, "").replace(/^CFP /, "") : "Playoff";
         event = round && round[1] === 24 ? "CFP National Championship" : round && round[1] === 21 ? "CFP First Round" : bowl ? `${bowl} - CFP ${r}` : `College Football Playoff - ${r}`;
         if (round && round[1] === 24) trophy = { icon: "👑", name: "National Championship" };
-        else if (round && round[1] === 21) trophy = { icon: "🏟️", name: "CFP First Round" };
+        else if (round && round[1] === 21) trophy = { icon: matchupLogo(away, home), name: `First Round: ${away.name} vs. ${home.name}`, tag: "1st Rd" };
         else { const t = TROPHY_BOWLS.find(([re]) => re.test(bowl || head)); trophy = t ? { icon: t[1], name: t[2] } : { icon: "🏆", name: bowl || "Playoff" }; }
       } else {
         event = head;
@@ -979,7 +996,7 @@
         const gs = list.filter(g => g.wk === n), first = dayStart(new Date(Math.min(...gs.map(g => +g.date)))), last = dayStart(new Date(Math.max(...gs.map(g => +g.date))));
         const isBowl = n < 20, cfpRound = CFP_ROUNDS.find(r => r[1] === n);
         const label = isBowl ? `Bowl Week ${n - 15}` : cfpRound[2];
-        const special = { ...(isBowl ? FB_OCC.bowl : n === 24 ? FB_OCC.title : FB_OCC.cfp), name: label };
+        const special = { ...(isBowl ? { ...FB_OCC.bowl, ...(BOWL_WEEKS[n - 16] || {}) } : n === 24 ? FB_OCC.title : FB_OCC.cfp), name: label };
         return { n, label, detail: +first === +last ? fd(first) : `${fd(first)}–${fd(last)}`, start: first, end: new Date(+last + 28 * 3600e3 - 1), special, post: true };
       });
       D.calendar = [...D.calendar.filter(w => !w.post), ...entries].sort((a, b) => a.start - b.start || a.n - b.n);
@@ -2264,7 +2281,7 @@
       const occ = occOf(n);
       const pz = prizeWinners(n, done && best > 0 ? C.PLAYERS.filter(p => t[p].ok === best) : [], sp);   // who takes the week's prize
       C.PLAYERS.forEach(p => { season[p].ok += t[p].ok; season[p].bad += t[p].bad; if (done && t[p].ok === best && best > 0) { season[p].weeksWon++; if (occ?.prize && pz.includes(p)) { season[p].trophies.push(occ.icon); season[p].shelf.push({ icon: occ.icon, name: occ.name, tag: occ.name.replace(/ (Week|Hoops)$/i, "") }); } } });
-      (S.games[n] || []).forEach(g => trophyWinners(g, n, sp).forEach(p => { season[p].trophies.push(g.trophy.icon); season[p].shelf.push({ icon: g.trophy.icon, name: g.trophy.name, tag: g.trophy.name.replace(/ Bowl$/i, "") }); }));   // trophy games
+      (S.games[n] || []).forEach(g => trophyWinners(g, n, sp).forEach(p => { season[p].trophies.push(g.trophy.icon); season[p].shelf.push({ icon: g.trophy.icon, name: g.trophy.name, tag: g.trophy.tag || g.trophy.name.replace(/ Bowl$/i, "") }); }));   // trophy games
       weekTourneys(n, sp).forEach(ts => { ts.crown.forEach(p => { season[p].trophies.push(ts.T.champ.icon); season[p].shelf.push({ icon: ts.T.champ.icon, name: `Picked the ${ts.T.name} champion`, tag: ts.T.short || ts.T.name, champ: true }); }); if (ts.done) ts.winners.forEach(p => { season[p].trophies.push(ts.T.icon); season[p].shelf.push({ icon: ts.T.icon, name: `Most ${ts.T.name} games right`, tag: ts.T.short || ts.T.name }); }); });   // tournament trophies
       sockWinners(n, sp).forEach(p => { season[p].trophies.push(SOCK.icon); season[p].shelf.push({ icon: SOCK.icon, name: `${SOCK.name}: no trophies in ${SOCK.week}`, tag: "Feast", champ: true }); });
       const started = (S.games[n] || []).some(g => g.state !== "pre");
